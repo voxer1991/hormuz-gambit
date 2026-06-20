@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE HORMUZ GAMBIT — Will it Open or Close?</title>
+<style>
+  :root{
+    --bg:#070b10;
+    --panel:#0d141c;
+    --panel2:#111c27;
+    --line:#1d2c3a;
+    --amber:#ffb648;
+    --amber2:#ffd089;
+    --red:#ff4d4d;
+    --green:#37e0a6;
+    --cyan:#4fd6ff;
+    --ink:#cfe3f2;
+    --dim:#6b8197;
+    --water:#0b2a3a;
+    --land:#16242e;
+    --mono:'SFMono-Regular',ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(900px 600px at 80% -10%, #12222f 0%, transparent 60%),
+      radial-gradient(700px 500px at 0% 110%, #15110a 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--mono);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* scanlines */
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:60;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,0.10) 0 1px, transparent 1px 3px);
+    mix-blend-mode:overlay;opacity:.5;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:14px;border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));border-radius:12px;padding:12px 16px;
+    box-shadow:0 0 0 1px #000 inset, 0 16px 40px rgba(0,0,0,.5)}
+  .logo{font-weight:800;letter-spacing:2px}
+  .logo b{color:var(--amber)}
+  .live{display:flex;align-items:center;gap:7px;color:var(--red);font-size:12px;letter-spacing:2px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.1s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .spacer{flex:1}
+  .daychip{font-size:12px;color:var(--dim);letter-spacing:2px}
+  .daychip b{color:var(--cyan);font-size:15px}
+
+  /* ---------- ticker ---------- */
+  .ticker{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#06121a;display:flex;align-items:center}
+  .ticker .tag{background:var(--red);color:#180000;font-weight:800;padding:8px 12px;letter-spacing:2px;font-size:12px;white-space:nowrap}
+  .ticker .track{white-space:nowrap;overflow:hidden;flex:1}
+  .ticker .track span{display:inline-block;padding:8px 0;animation:scroll 26s linear infinite;color:var(--amber2)}
+  @keyframes scroll{from{transform:translateX(40%)}to{transform:translateX(-100%)}}
+
+  /* ---------- HUD gauges ---------- */
+  .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+  .gauge{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,var(--panel2),var(--panel));padding:12px;position:relative;overflow:hidden}
+  .gauge h4{margin:0 0 6px;font-size:11px;letter-spacing:2px;color:var(--dim);font-weight:600}
+  .gauge .val{font-size:26px;font-weight:800;letter-spacing:1px}
+  .bar{height:8px;border-radius:6px;background:#0a1620;margin-top:10px;overflow:hidden;border:1px solid #0a1a26}
+  .bar > i{display:block;height:100%;width:0;transition:width .8s cubic-bezier(.22,1,.36,1)}
+  .tens i{background:linear-gradient(90deg,var(--green),var(--amber),var(--red))}
+  .stab i{background:linear-gradient(90deg,var(--red),var(--amber),var(--green))}
+  .oil .val{color:var(--amber)}
+  .score .val{color:var(--cyan)}
+  .arrow{font-size:12px;margin-left:6px}
+  .up{color:var(--red)} .down{color:var(--green)}
+
+  /* ---------- map ---------- */
+  .stage{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;background:#04101a}
+  svg{display:block;width:100%;height:auto}
+  .stamp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);
+    font-size:54px;font-weight:900;letter-spacing:8px;padding:8px 22px;border:6px solid;border-radius:10px;
+    opacity:0;transition:opacity .25s, transform .25s;pointer-events:none;text-shadow:0 0 18px currentColor}
+  .stamp.show{opacity:.92}
+  .stamp.closed{color:var(--red);border-color:var(--red);transform:translate(-50%,-50%) rotate(-14deg) scale(1.0)}
+  .stamp.open{color:var(--green);border-color:var(--green)}
+
+  /* ---------- panels ---------- */
+  .panel{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));padding:18px}
+  .kicker{font-size:11px;letter-spacing:3px;color:var(--amber);font-weight:700}
+  .panel h2{margin:6px 0 6px;font-size:22px;line-height:1.2}
+  .brief{color:#a9c2d6;line-height:1.55;font-size:14.5px}
+  .role{display:inline-flex;align-items:center;gap:10px;margin:12px 0;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;background:#0a1622}
+  .role .face{font-size:26px}
+  .role .who small{display:block;color:var(--dim);font-size:11px;letter-spacing:2px}
+  .role .who b{font-size:15px;color:var(--amber2)}
+
+  .choices{display:grid;gap:10px;margin-top:8px}
+  .choice{text-align:left;border:1px solid var(--line);background:#0a1722;color:var(--ink);
+    border-radius:12px;padding:14px 16px;cursor:pointer;transition:.18s;font-family:var(--mono);font-size:14px}
+  .choice:hover{border-color:var(--amber);background:#102234;transform:translateY(-2px)}
+  .choice .ttl{font-weight:800;letter-spacing:.5px}
+  .choice .sub{color:var(--dim);font-size:12.5px;margin-top:5px;line-height:1.4}
+  .choice .tags{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+  .tagpill{font-size:11px;padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+
+  .predict{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+  .pbtn{border:2px solid;border-radius:14px;padding:22px;cursor:pointer;background:#0a1722;transition:.18s;text-align:center}
+  .pbtn:hover{transform:translateY(-3px)}
+  .pbtn .big{font-size:30px;font-weight:900;letter-spacing:3px}
+  .pbtn .sm{font-size:12px;color:var(--dim);margin-top:6px;letter-spacing:1px}
+  .pbtn.open{border-color:var(--green)} .pbtn.open .big{color:var(--green)}
+  .pbtn.open:hover{background:#0c2018}
+  .pbtn.close{border-color:var(--red)} .pbtn.close .big{color:var(--red)}
+  .pbtn.close:hover{background:#1c0c0c}
+
+  .reactions{display:grid;gap:8px;margin-top:14px}
+  .react{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#9fb6c9;border-left:2px solid var(--line);padding:6px 0 6px 12px}
+  .react .face{font-size:18px;line-height:1.2}
+  .react b{color:var(--amber2)}
+
+  .resolve .verdict{display:flex;align-items:center;gap:14px}
+  .resolve .vbig{font-size:30px;font-weight:900;letter-spacing:2px}
+  .ok{color:var(--green)} .bad{color:var(--red)}
+  .logicbox{margin-top:14px;border:1px solid var(--line);border-left:4px solid var(--amber);
+    background:#0c1620;border-radius:10px;padding:14px 16px}
+  .logicbox .lk{font-size:11px;letter-spacing:2px;color:var(--amber);font-weight:700}
+  .logicbox p{margin:8px 0 0;color:#bcd2e4;line-height:1.55;font-size:13.5px}
+
+  .cta{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .btn{border:1px solid var(--amber);background:linear-gradient(180deg,#2a1e08,#15100a);color:var(--amber2);
+    border-radius:10px;padding:13px 22px;font-weight:800;letter-spacing:2px;cursor:pointer;font-family:var(--mono);transition:.18s}
+  .btn:hover{background:var(--amber);color:#190f00;box-shadow:0 0 22px rgba(255,182,72,.4)}
+  .btn.ghost{border-color:var(--line);background:#0a1620;color:var(--ink)}
+  .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan);background:#0a1620;box-shadow:none}
+
+  .hidden{display:none!important}
+  .fade{animation:fade .45s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- title / end ---------- */
+  .cover{min-height:78vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+  .cover h1{font-size:clamp(34px,7vw,78px);margin:6px 0;letter-spacing:3px;line-height:.98;
+    background:linear-gradient(180deg,#fff,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(255,182,72,.18)}
+  .cover .tagline{color:var(--cyan);letter-spacing:6px;font-size:13px;margin-bottom:4px}
+  .cover .sub{max-width:620px;color:#a9c2d6;line-height:1.6;font-size:15px;margin:14px auto 22px}
+  .cover .pills{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:26px}
+  .factpill{font-size:12px;border:1px solid var(--line);border-radius:30px;padding:8px 14px;color:var(--dim)}
+  .factpill b{color:var(--amber2)}
+  .credit{margin-top:34px;color:var(--dim);font-size:11px;letter-spacing:2px}
+  .credit a{color:var(--dim)}
+
+  .endgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0a1622}
+  .stat small{color:var(--dim);letter-spacing:2px;font-size:11px}
+  .stat .n{font-size:26px;font-weight:900;margin-top:4px}
+  .rank{font-size:clamp(26px,5vw,40px);font-weight:900;letter-spacing:2px;margin:6px 0}
+  @media(max-width:720px){
+    .hud{grid-template-columns:repeat(2,1fr)}
+    .predict,.endgrid{grid-template-columns:1fr}
+    .stamp{font-size:34px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= TITLE ================= -->
+  <section id="title" style="position:relative">
+    <a href="ru.html" style="position:absolute;top:18px;right:16px;font-size:11px;color:#6b8197;letter-spacing:2px;text-decoration:none;border:1px solid #1d2c3a;padding:5px 9px;border-radius:8px">РУ</a>
+    <div class="cover">
+      <div class="tagline">A SATIRICAL GEOPOLITICS SIMULATOR</div>
+      <h1>THE HORMUZ<br>GAMBIT</h1>
+      <div class="sub">
+        Every day the world holds its breath over a <b>21-mile-wide</b> sliver of sea.
+        <b>One fifth of the planet's oil</b> sails through the Strait of Hormuz — and every few weeks
+        someone threatens to slam it shut. You will sit in the chair of the world's leaders, make a move,
+        and then do the only thing that actually matters in geopolitics: <b>guess what happens next.</b>
+      </div>
+      <div class="pills">
+        <span class="factpill">⛽ <b>~20M barrels/day</b> pass through</span>
+        <span class="factpill">📏 shipping lane just <b>2 miles</b> wide</span>
+        <span class="factpill">🌍 <b>USA · Iran · Israel · Gulf · EU · China</b></span>
+      </div>
+      <div class="cta" style="justify-content:center">
+        <button class="btn" onclick="startGame()">▶ ENTER THE WAR ROOM</button>
+        <button class="btn ghost" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">HOW TO PLAY</button>
+      </div>
+
+      <div class="panel" id="howto" style="max-width:680px;text-align:left;margin-top:34px">
+        <div class="kicker">BRIEFING — HOW TO PLAY</div>
+        <h2 style="font-size:18px">The job nobody can actually do</h2>
+        <p class="brief">
+          Each day you are handed the chair of a different power. <b>1)</b> Make a leadership decision —
+          escalate, stall, or de-escalate. Watch the others react.
+          <b>2)</b> Then predict tomorrow's headline: <b style="color:var(--green)">STRAIT OPEN</b> or
+          <b style="color:var(--red)">STRAIT CLOSED</b>.
+          The <b>Tension</b> gauge is your crystal ball — high tension makes a closure likely, but markets,
+          ego, and pure dumb luck always get a vote. Correct guesses score points. Keeping the world stable
+          scores more. At the end you'll get your <b>Statesman Rank</b> — and a brutally honest read on how
+          much any of it mattered.
+        </p>
+      </div>
+      <div class="credit">⚠ Fiction & satire. Leaders are archetypes, not real persons. Educational commentary only.</div>
+    </div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="game" class="hidden">
+    <div class="topbar">
+      <div class="logo">HORMUZ<b>·WATCH</b></div>
+      <div class="live"><span class="dot"></span>LIVE</div>
+      <div class="spacer"></div>
+      <div class="daychip">DAY <b id="dayNum">1</b> / 10</div>
+    </div>
+
+    <div class="ticker">
+      <div class="tag">BREAKING</div>
+      <div class="track"><span id="tickerText">…</span></div>
+    </div>
+
+    <div class="hud">
+      <div class="gauge tens">
+        <h4>TENSION INDEX</h4>
+        <div class="val"><span id="tensVal">50</span><span class="arrow" id="tensArr"></span></div>
+        <div class="bar"><i id="tensBar"></i></div>
+      </div>
+      <div class="gauge oil">
+        <h4>BRENT CRUDE</h4>
+        <div class="val">$<span id="oilVal">82</span><span class="arrow" id="oilArr"></span></div>
+        <div class="bar"><i id="oilBar" style="background:linear-gradient(90deg,#6b8197,var(--amber))"></i></div>
+      </div>
+      <div class="gauge stab">
+        <h4>WORLD STABILITY</h4>
+        <div class="val"><span id="stabVal">60</span><span class="arrow" id="stabArr"></span></div>
+        <div class="bar"><i id="stabBar"></i></div>
+      </div>
+      <div class="gauge score">
+        <h4>YOUR SCORE</h4>
+        <div class="val"><span id="scoreVal">0</span></div>
+        <div class="bar"><i id="hitBar" style="background:linear-gradient(90deg,var(--cyan),#9affff)"></i></div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div class="stage">
+      <div id="stamp" class="stamp"></div>
+      <svg id="map" viewBox="0 0 1000 340" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id="seaG" cx="50%" cy="40%" r="80%">
+            <stop offset="0%" stop-color="#0e3346"/><stop offset="100%" stop-color="#04121c"/>
+          </radialGradient>
+          <linearGradient id="landG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1d2f3a"/><stop offset="100%" stop-color="#10202a"/>
+          </linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="2.4" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+
+        <rect x="0" y="0" width="1000" height="340" fill="url(#seaG)"/>
+        <!-- sea grid -->
+        <g stroke="#0c2a3a" stroke-width="1" opacity="0.5">
+          <line x1="0" y1="60" x2="1000" y2="60"/><line x1="0" y1="120" x2="1000" y2="120"/>
+          <line x1="0" y1="180" x2="1000" y2="180"/><line x1="0" y1="240" x2="1000" y2="240"/>
+          <line x1="0" y1="300" x2="1000" y2="300"/>
+          <line x1="160" y1="0" x2="160" y2="340"/><line x1="340" y1="0" x2="340" y2="340"/>
+          <line x1="500" y1="0" x2="500" y2="340"/><line x1="660" y1="0" x2="660" y2="340"/>
+          <line x1="840" y1="0" x2="840" y2="340"/>
+        </g>
+
+        <!-- IRAN (north) -->
+        <path d="M0,0 L1000,0 L1000,70 C840,84 700,70 600,108 C520,138 470,150 420,120 C360,84 220,96 120,70 C70,58 30,64 0,80 Z" fill="url(#landG)"/>
+        <text x="120" y="44" fill="#5d7588" font-size="22" letter-spacing="6" font-weight="700">IRAN</text>
+        <circle cx="610" cy="96" r="3" fill="#7fa0b5"/><text x="620" y="100" fill="#6b8197" font-size="12">Bandar Abbas</text>
+
+        <!-- OMAN / UAE (south) -->
+        <path d="M0,340 L1000,340 L1000,270 C880,250 760,266 690,236 C640,214 600,214 560,236 C520,258 470,256 430,232 C360,190 200,214 90,244 C50,254 24,256 0,250 Z" fill="url(#landG)"/>
+        <text x="120" y="316" fill="#5d7588" font-size="20" letter-spacing="5" font-weight="700">OMAN · UAE</text>
+        <text x="630" y="300" fill="#6b8197" font-size="12">Musandam</text>
+
+        <!-- labels for the basins -->
+        <text x="60" y="170" fill="#2f5468" font-size="13" letter-spacing="3">◀ PERSIAN GULF</text>
+        <text x="800" y="170" fill="#2f5468" font-size="13" letter-spacing="3">GULF OF OMAN ▶</text>
+
+        <!-- shipping lane channel -->
+        <path id="lane" d="M40,176 C260,150 360,210 520,182 C700,150 800,196 980,168"
+              fill="none" stroke="#0c3247" stroke-width="26" stroke-linecap="round" opacity="0.6"/>
+        <path d="M40,176 C260,150 360,210 520,182 C700,150 800,196 980,168"
+              fill="none" stroke="#10495f" stroke-width="2" stroke-dasharray="6 10" opacity="0.8"/>
+
+        <!-- chokepoint marker -->
+        <g id="choke" transform="translate(520,182)">
+          <circle r="30" fill="none" stroke="#1c6580" stroke-width="1.5" opacity="0.7"/>
+          <circle r="46" fill="none" stroke="#15485c" stroke-width="1" opacity="0.5"/>
+          <circle id="pulse" r="30" fill="none" stroke="var(--cyan)" stroke-width="2" opacity="0.0"/>
+        </g>
+
+        <!-- blockade (hidden until closed) -->
+        <g id="blockade" opacity="0">
+          <line x1="520" y1="150" x2="520" y2="214" stroke="var(--red)" stroke-width="4" filter="url(#glow)"/>
+          <g fill="var(--red)">
+            <circle cx="520" cy="156" r="4"/><circle cx="520" cy="170" r="4"/>
+            <circle cx="520" cy="184" r="4"/><circle cx="520" cy="198" r="4"/><circle cx="520" cy="210" r="4"/>
+          </g>
+        </g>
+
+        <!-- US carrier (decorative) -->
+        <g id="carrier" transform="translate(860,150)">
+          <rect x="-22" y="-6" width="44" height="12" rx="3" fill="#26414f"/>
+          <rect x="-6" y="-13" width="9" height="9" fill="#33576a"/>
+          <text x="-22" y="-18" fill="#4f7d93" font-size="10" letter-spacing="2">US 5TH FLEET</text>
+        </g>
+
+        <!-- tankers injected by JS -->
+        <g id="tankers"></g>
+
+        <!-- radar sweep -->
+        <g id="radar" transform="translate(520,182)" opacity="0.35">
+          <line id="sweep" x1="0" y1="0" x2="46" y2="0" stroke="var(--cyan)" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- PHASE 1: LEADER DECISION -->
+    <div id="phaseLeader" class="panel">
+      <div class="kicker" id="situKicker">SITUATION REPORT</div>
+      <h2 id="situTitle">…</h2>
+      <p class="brief" id="situBrief">…</p>
+      <div class="role">
+        <div class="face" id="roleFace">🎖️</div>
+        <div class="who"><small>YOU ARE PLAYING AS</small><b id="roleName">…</b></div>
+      </div>
+      <div class="choices" id="choices"></div>
+    </div>
+
+    <!-- PHASE 2: REACTIONS + PREDICTION -->
+    <div id="phasePredict" class="panel hidden">
+      <div class="kicker">THE WORLD RESPONDS</div>
+      <h2 style="font-size:18px">Cables are flying. Markets are twitching.</h2>
+      <div class="reactions" id="reactions"></div>
+      <div style="margin-top:18px" class="kicker">⟶ THE GAMBIT — your call for tomorrow's headline</div>
+      <h2 style="font-size:20px">Will the Strait of Hormuz be <span style="color:var(--green)">OPEN</span> or <span style="color:var(--red)">CLOSED</span> tomorrow?</h2>
+      <div class="predict">
+        <div class="pbtn open" onclick="resolve('OPEN')">
+          <div class="big">OPEN</div><div class="sm">Oil flows · ships sail · brinkmanship was bluff</div>
+        </div>
+        <div class="pbtn close" onclick="resolve('CLOSED')">
+          <div class="big">CLOSED</div><div class="sm">Blockade · mines · panic at the pump</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 3: RESOLUTION -->
+    <div id="phaseResolve" class="panel resolve hidden">
+      <div class="kicker">OUTCOME</div>
+      <div class="verdict">
+        <div class="vbig" id="outcomeBig">…</div>
+        <div id="predictResult" style="font-size:14px"></div>
+      </div>
+      <p class="brief" id="outcomeText" style="margin-top:10px"></p>
+      <div class="logicbox">
+        <div class="lk">🤡 LEADER LOGIC™ — the bit that makes you despair</div>
+        <p id="logicText">…</p>
+      </div>
+      <div class="cta">
+        <button class="btn" id="nextBtn" onclick="nextDay()">NEXT DAY ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= END ================= -->
+  <section id="end" class="hidden">
+    <div class="topbar"><div class="logo">HORMUZ<b>·WATCH</b></div><div class="spacer"></div>
+      <div class="daychip">FINAL DEBRIEF</div></div>
+    <div class="panel" style="margin-top:14px;text-align:center">
+      <div class="kicker">10 DAYS LATER…</div>
+      <div class="rank" id="rankTitle">…</div>
+      <p class="brief" id="rankFlavor" style="max-width:640px;margin:0 auto"></p>
+      <div class="endgrid">
+        <div class="stat"><small>FORECAST ACCURACY</small><div class="n" id="endAcc" style="color:var(--cyan)">0%</div></div>
+        <div class="stat"><small>FINAL WORLD STABILITY</small><div class="n" id="endStab" style="color:var(--green)">0</div></div>
+        <div class="stat"><small>PEAK OIL PRICE</small><div class="n" id="endOil" style="color:var(--amber)">$0</div></div>
+        <div class="stat"><small>ABSURDITY INDEX</small><div class="n" id="endAbsurd" style="color:var(--red)">0</div></div>
+      </div>
+      <div class="logicbox" style="text-align:left">
+        <div class="lk">📊 THE PUNCHLINE</div>
+        <p id="endPunch">…</p>
+      </div>
+      <div class="cta" style="justify-content:center">
+        <button class="btn" onclick="location.reload()">↻ PLAY AGAIN</button>
+        <button class="btn ghost" onclick="shareResult()">⤴ COPY RESULT</button>
+      </div>
+      <div class="credit">The Strait reopened. It always reopens. The traders kept the bonus. — buro.media</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ============================================================
+   THE HORMUZ GAMBIT  —  satirical geopolitics guessing game
+   Single-file. No dependencies.
+   ============================================================ */
+
+// ---- world state ----
+const S = { day:0, tension:50, oil:82, stability:60, score:0, hits:0, peakOil:82,
+            absurdity:0, escalations:0, predictions:[], lastChoice:null };
+
+const LEADERS = {
+  USA:   {face:"🦅", name:"The Hawk-in-Chief (USA)"},
+  IRAN:  {face:"☪️", name:"The Supreme Council (Iran)"},
+  ISRAEL:{face:"✡️", name:"The War Cabinet (Israel)"},
+  GULF:  {face:"🛢️", name:"The Crown Prince (Gulf States)"},
+  OMAN:  {face:"🕊️", name:"The Mediator (Oman)"},
+  EU:    {face:"🇪🇺", name:"The Eurocrat (EU)"},
+  CHINA: {face:"🐉", name:"The Dragon (China)"},
+  RUSSIA:{face:"🐻", name:"The Bear (Russia)"},
+};
+
+/* Each day:
+   intrinsic = baseline pressure toward CLOSED (-ve = toward OPEN), added on top of tension
+   choices: tension/oil/stability deltas + a satirical leaderQuote
+   reactions: array of {who, line}
+   logicOpen / logicClosed: the satire revealed after the outcome              */
+const DAYS = [
+  {
+    ticker:"Overnight airstrikes near Bandar Abbas • Tankers reroute • Pentagon 'monitoring closely' • Crude futures spike pre-market • Oman offers to host talks",
+    role:"USA", intrinsic:6,
+    title:"Strikes rattle the Gulf at dawn",
+    brief:"Explosions were reported near Iranian port facilities overnight. Nobody has claimed responsibility, which in this region means everybody is responsible. Shipping insurers have doubled war-risk premiums by breakfast. The phone on your desk is ringing. It is, as always, the oil market.",
+    choices:[
+      {ttl:"Send a carrier group 'to reassure allies'", sub:"Nothing says calm like 90,000 tons of warship parked next to a panic.", t:+12,o:+5,s:-8,esc:1,
+        quote:"\"This is purely defensive,\" you announce, ordering the most offensive-looking object humanity has ever built to sail toward the narrowest gap in the sea."},
+      {ttl:"Issue a 'strongly worded' statement", sub:"The diplomatic equivalent of a thumbs-down emoji.", t:+2,o:+1,s:+2,esc:0,
+        quote:"You condemn the violence in the strongest possible terms, a phrase that has historically stopped exactly zero violence."},
+      {ttl:"Quietly open a back-channel via Oman", sub:"Real diplomacy, which means no one can ever know you did it.", t:-6,o:-2,s:+8,esc:0,
+        quote:"You call Oman. Oman always picks up. Oman has been the group chat's only adult for fifty years."},
+    ],
+    reactions:[
+      {who:"IRAN", line:"vows 'crushing response' while privately checking if its own oil exports still work."},
+      {who:"GULF", line:"raises output 'for stability' and the price of everything at the same time."},
+      {who:"CHINA", line:"buys the dip. China is always buying the dip."},
+    ],
+    logicOpen:"The carriers arrived, everyone postured for 48 hours, and then the strait stayed open because closing it would bankrupt the very people threatening to close it. The threat was the product. The threat is always the product.",
+    logicClosed:"Iran fired warning shots and 'temporarily suspended' traffic — for six hours — purely so the footage existed. The closure was a press release with a navy attached."
+  },
+  {
+    ticker:"Iran's parliament 'votes to authorize' closing Hormuz • Brent jumps 9% • Qatar LNG buyers panic • Analysts: 'Iran would hurt itself most' • Memes flood social media",
+    role:"IRAN", intrinsic:18,
+    title:"Parliament votes to 'authorize' the closure",
+    brief:"Your parliament has voted, dramatically, to authorize closing the Strait of Hormuz. This authorizes nothing — the decision was always yours — but the vote makes excellent television. Here's the problem nobody on the floor mentioned: 90% of your own oil sails out through that same strait, and your biggest customer is the one country you can't afford to annoy.",
+    choices:[
+      {ttl:"Actually close it. Lay the mines.", sub:"Bold. Catastrophic. Mostly for you.", t:+22,o:+22,s:-22,esc:1,
+        quote:"You close the strait and immediately strangle your own only revenue stream. It's like robbing a bank by setting fire to your own wallet first."},
+      {ttl:"Threaten loudly, do nothing", sub:"The national sport. The undefeated champion.", t:+10,o:+9,s:-2,esc:1,
+        quote:"You promise to close it 'within hours' for the fourteenth time this decade. The market has learned to price your fury at roughly 4 hours' worth of fear."},
+      {ttl:"'Pause' the vote pending negotiations", sub:"Snatch de-escalation from the jaws of applause.", t:-8,o:-6,s:+9,esc:0,
+        quote:"You announce the vote is 'on hold pending good-faith talks,' giving everyone an exit while keeping the threat warm in the oven for later."},
+    ],
+    reactions:[
+      {who:"CHINA", line:"phones Tehran: 'Close OUR strait and we stop buying YOUR oil. Hugs!'"},
+      {who:"USA", line:"reminds everyone the 5th Fleet sweeps mines for a living."},
+      {who:"OMAN", line:"books a conference room. Lays out the good biscuits."},
+    ],
+    logicOpen:"The vote 'authorized' a closure that was never going to happen, because the one buyer Iran can't lose told it privately to knock it off. Sovereign fury, vetoed by an invoice.",
+    logicClosed:"They did it. For one day. Then realized they'd just sanctioned themselves harder than any enemy ever managed, and reopened it blaming 'a technical drill.'"
+  },
+  {
+    ticker:"Mystery limpet mines damage two tankers • Both sides blame the other • Salvage tugs scrambled • Reinsurers halt new policies • Oil tops $100",
+    role:"OMAN", intrinsic:10,
+    title:"Two tankers crippled. Everyone is innocent.",
+    brief:"Two tankers have been hit by limpet mines in your front yard. Iran blames a 'false flag.' Israel blames Iran. The US blames Iran. Iran blames the US for making Israel blame Iran. You, Oman, are the only one in the room everybody still trusts — a superpower made entirely of being calm and owning a nice coastline.",
+    choices:[
+      {ttl:"Convene secret talks, tell no one", sub:"Your entire foreign policy in one move.", t:-12,o:-8,s:+14,esc:0,
+        quote:"You quietly fly three enemies into the same hotel and seat them at one table. They will deny this meeting ever happened, which is exactly why it works."},
+      {ttl:"Publicly call for 'restraint'", sub:"Adds to the pile of restraint nobody picks up.", t:0,o:0,s:+3,esc:0,
+        quote:"You call for restraint. It joins the world's largest landfill: unused appeals for restraint."},
+      {ttl:"Stay neutral, sell more transit insurance", sub:"Chaos is, technically, a business model.", t:+3,o:+4,s:-3,esc:0,
+        quote:"You shrug diplomatically and let the tugboat fees roll in. Neutrality has never been so quietly profitable."},
+    ],
+    reactions:[
+      {who:"ISRAEL", line:"releases 'definitive intelligence' that is a slightly blurry photo."},
+      {who:"EU", line:"expresses 'deep concern,' the EU's strongest available emotion."},
+      {who:"USA", line:"sends investigators, a destroyer, and a press team. Mostly the press team."},
+    ],
+    logicOpen:"Quiet Omani tea diplomacy did in a back room what three navies and a hundred press conferences couldn't: it kept the sea open. Nobody will ever thank Oman, which is how Oman prefers it.",
+    logicClosed:"The blame match got so loud that insurers simply refused to cover the route — and a strait no one will insure is a strait that's functionally closed, no mines required."
+  },
+  {
+    ticker:"Israel signals 'all options open' • Reserves called up • US urges 'calm' while approving arms • Iran moves missiles • Markets seasick",
+    role:"ISRAEL", intrinsic:16,
+    title:"'All options are on the table'",
+    brief:"You've put 'all options on the table,' which is diplomatic for 'including the loud ones.' Your security cabinet wants a decisive strike on Iranian naval assets. Your allies want you to please, for the love of everything, not. The strait itself is 1,500 km away but every move you make ripples straight into it.",
+    choices:[
+      {ttl:"Strike Iranian naval & missile sites", sub:"Decisive. Also gasoline on a gasoline fire.", t:+20,o:+16,s:-20,esc:1,
+        quote:"You launch a 'limited, surgical' strike. Surgery, historically, is neither limited nor surgical once the patient is a region."},
+      {ttl:"Covert sabotage, deniable", sub:"A bomb with the receipt torn off.", t:+9,o:+6,s:-5,esc:1,
+        quote:"Something mysteriously explodes. You raise an eyebrow and say nothing, the international body language for 'yes, that was us.'"},
+      {ttl:"Hold fire, let diplomacy run", sub:"The hardest button in the room to press.", t:-7,o:-5,s:+10,esc:0,
+        quote:"You hold. Restraint earns no parade, no footage, no applause — only the quiet absence of funerals nobody will notice didn't happen."},
+    ],
+    reactions:[
+      {who:"IRAN", line:"vows the strait will 'burn' if struck — then checks oil prices nervously."},
+      {who:"USA", line:"says 'we were not informed,' the three words it says most often."},
+      {who:"GULF", line:"requests, very politely, that the war not happen near its beach resorts."},
+    ],
+    logicOpen:"The strike was 'surgical,' the response was 'symbolic,' and the strait stayed open because turning threats into theatre is the entire economy of this region. Everyone got their footage. Oil got its scare. The sea got over it.",
+    logicClosed:"Iran answered a strike with a closure it couldn't sustain, the US swept the mines in 72 hours, and both sides declared total victory over the exact same patch of unchanged water."
+  },
+  {
+    ticker:"Emergency EU summit • 27 nations, 1 communiqué, 14 hours • 'Strategic autonomy' invoked • No fuel, plenty of statements • Brent $108",
+    role:"EU", intrinsic:8,
+    title:"Brussels convenes. Again.",
+    brief:"You've summoned 27 member states to an emergency summit. Your continent imports much of its energy through this very chokepoint, yet your hard power in the region is, charitably, a strongly-formatted PDF. You have one real weapon — money — and an unmatched ability to write paragraphs about using it.",
+    choices:[
+      {ttl:"Sanction Iran harder", sub:"Reach for the hammer. It's the only tool in the EU shed.", t:+7,o:+5,s:-3,esc:1,
+        quote:"You announce sanctions package #2,847. Iran adds it to the wall, where it hangs proudly next to the other 2,846."},
+      {ttl:"Fund Oman's mediation, bankroll peace", sub:"Throw money at the calm guy. Surprisingly smart.", t:-9,o:-7,s:+11,esc:0,
+        quote:"You quietly wire money to the people actually talking. It's the most effective thing the EU has done all week and nobody will report it."},
+      {ttl:"Release a 14-point joint communiqué", sub:"Strongly. Worded. Document.", t:0,o:+1,s:0,esc:0,
+        quote:"After 14 hours, 27 leaders agree on a communiqué so balanced it commits to nothing, offends no one, and changes precisely the same."},
+    ],
+    reactions:[
+      {who:"USA", line:"asks the EU to 'do more' while doing the actual moving itself."},
+      {who:"RUSSIA", line:"grins as European gas bills climb. Good week for the Bear."},
+      {who:"CHINA", line:"signs three new oil deals during the summit's coffee break."},
+    ],
+    logicOpen:"Europe funded the quiet talks, the quiet talks worked, and the strait stayed open. Europe will mark this as a triumph of 'strategic autonomy' — i.e. paying someone braver to handle it.",
+    logicClosed:"The 14-point communiqué arrived three days after the strait shut. Point 9 'deeply deplored' the disruption. The disruption, unmoved by deploring, deplored back."
+  },
+  {
+    ticker:"China brokers surprise back-channel • Yuan oil deals surge • 'Stability above all' • Beijing buys both sides' crude • US sidelined • Oil eases to $96",
+    role:"CHINA", intrinsic:-6,
+    title:"Beijing makes a phone call",
+    brief:"While everyone else postures, you simply pick up the phone. You buy Iranian oil AND Saudi oil. You need this strait open more than anyone alive, and you have one piece of leverage no carrier group can match: you are the customer. The whole region's economy runs on selling to you, and you never, ever shout.",
+    choices:[
+      {ttl:"Pressure Iran privately to stand down", sub:"The polite threat of cancelling your shopping cart.", t:-12,o:-9,s:+12,esc:0,
+        quote:"You remind Tehran, gently, that a closed strait means an empty Chinese order book — and an empty Chinese order book means an empty Iranian treasury. Click."},
+      {ttl:"Stay above it, keep buying everything", sub:"Why pick a side when you can invoice all of them?", t:-3,o:-4,s:+5,esc:0,
+        quote:"You buy from everyone, lecture no one, and quietly become the only power the entire region is afraid to disappoint."},
+      {ttl:"Exploit the chaos to lock cheap long-term deals", sub:"Crisis pricing: terms and conditions apply.", t:+4,o:-2,s:-2,esc:1,
+        quote:"You sign 30-year contracts at panic prices. The Bear does guns; the Dragon does spreadsheets. Only one of them is getting richer."},
+    ],
+    reactions:[
+      {who:"IRAN", line:"suddenly discovers a deep appreciation for de-escalation."},
+      {who:"USA", line:"realizes it brought a navy to an economics fight."},
+      {who:"OMAN", line:"nods approvingly. Finally, someone else doing the quiet work."},
+    ],
+    logicOpen:"One phone call from the world's biggest oil buyer did more than a decade of sanctions and sorties. The strait stayed open because the cash register said so. Power isn't the fleet; it's the invoice.",
+    logicClosed:"Even Beijing's leverage cracked when egos overrode economics. When leaders choose face over money, not even the customer can stop them — they'll burn the store down to win the argument."
+  },
+  {
+    ticker:"US carrier transits the strait under drone swarm • Near-miss with Iranian fast boats • Both claim 'routine' • One spark from disaster • Oil $112",
+    role:"USA", intrinsic:14,
+    title:"The transit nobody needed to make",
+    brief:"To 'demonstrate freedom of navigation,' you're sailing a carrier through the world's tensest 2-mile lane, surrounded by Iranian fast-attack boats and a cloud of cheap drones. It is a point of principle. It is also a single nervous teenager's trigger finger away from a war that economics says no one wants and ego says everyone might start anyway.",
+    choices:[
+      {ttl:"Push through, guns hot, prove the point", sub:"Freedom of navigation, brought to you by maximum pucker factor.", t:+18,o:+13,s:-15,esc:1,
+        quote:"You sail through bristling. The principle is upheld. The principle has never once stopped to ask if the principle was worth a war."},
+      {ttl:"Transit quietly, rules of engagement tight", sub:"Make the point without making the obituary.", t:+4,o:+2,s:+3,esc:0,
+        quote:"You go through calm and disciplined. No footage, no incident, no glory — just a job done by professionals nobody will write a song about."},
+      {ttl:"Reroute around, declare 'tactical patience'", sub:"Rebrand backing down as a chess move.", t:-8,o:-6,s:+7,esc:0,
+        quote:"You sail around and call it 'strategic flexibility.' It is the same as not going, but with a better press release."},
+    ],
+    reactions:[
+      {who:"IRAN", line:"buzzes the carrier with jet-skis for the cameras, then goes home for dinner."},
+      {who:"ISRAEL", line:"applauds the muscle and asks if you could do slightly more muscle."},
+      {who:"CHINA", line:"watches two rivals risk WW3 over a sandbar, and orders more popcorn."},
+    ],
+    logicOpen:"The carrier transited, the boats buzzed, everyone posted the video, and the sea closed behind it like nothing happened. The whole near-disaster existed so two governments could each tell their own people they 'won.'",
+    logicClosed:"A drone clipped a deck, someone fired, and within an hour a 'routine transit' became a closed strait and a global recession — all so a point of principle could be demonstrated to people who already agreed with it."
+  },
+  {
+    ticker:"Unexploded mine drifts into shipping lane • Traffic halted 'for safety' • Salvage standoff • Insurers flee • Gas stations post hourly prices • Brent $121",
+    role:"IRAN", intrinsic:20,
+    title:"A single drifting mine stops the world",
+    brief:"One mine — origin disputed, naturally — is drifting in the lane. Traffic has stopped 'for safety,' which is the most expensive two-word phrase in global trade. You can milk this for maximum leverage, or you can let the minesweepers do their boring, life-saving work. The whole planet's fuel bill is, absurdly, waiting on your mood today.",
+    choices:[
+      {ttl:"Block salvage, 'investigate' for a week", sub:"Hold the world's oil hostage to feel powerful for seven days.", t:+20,o:+20,s:-18,esc:1,
+        quote:"You refuse access pending an 'investigation.' Translation: you've found the brake pedal for the entire global economy and you cannot stop pressing it to watch everyone flinch."},
+      {ttl:"Allow joint clearance, claim the credit", sub:"Solve the problem you may have caused. Charge applause.", t:-6,o:-8,s:+9,esc:0,
+        quote:"You permit the sweep and hold a ceremony hailing your own commitment to 'safe navigation.' The arsonist accepts a medal for calling the fire brigade."},
+      {ttl:"Deny everything, demand an apology", sub:"The best defence is a baffling offence.", t:+8,o:+7,s:-4,esc:1,
+        quote:"You deny the mine is yours and demand an apology from the people whose ship it nearly sank. Astonishingly, this sometimes works."},
+    ],
+    reactions:[
+      {who:"USA", line:"offers to sweep it in an afternoon; Iran hears 'invasion.'"},
+      {who:"GULF", line:"opens emergency pipelines that bypass the strait, smugly."},
+      {who:"EU", line:"convenes yet another summit. Books the same room. Same biscuits."},
+    ],
+    logicOpen:"The mine got swept, the ceremony got held, the credit got claimed by the people who probably laid it. The strait reopened — and the only lasting casualty was everyone's faith that adults are in charge.",
+    logicClosed:"One drifting mine and a week of 'investigation' did what no fleet could: it shut the strait through sheer bureaucratic hostage-taking. No shots fired. The world still paid for the war."
+  },
+  {
+    ticker:"Secret Muscat talks leak • Ceasefire framework drafted • Hardliners on all sides 'betrayed' • Oil retreats to $99 • Cautious optimism, heavily caveated",
+    role:"OMAN", intrinsic:-4,
+    title:"A deal — if the hardliners don't kill it",
+    brief:"Your quiet talks have produced an actual framework: de-escalation, guaranteed transit, face-saving exits for everyone. But the talks leaked, and now hardliners on every side are screaming 'betrayal,' because in this game looking tough always polls better than being alive. You're one clumsy headline away from watching weeks of patience evaporate.",
+    choices:[
+      {ttl:"Lock the deal fast, before egos wake up", sub:"Sign it while the grown-ups are still in the room.", t:-16,o:-12,s:+16,esc:0,
+        quote:"You rush the signatures through at dawn, knowing that every hour you wait, some leader's approval rating invents a new reason to blow it up."},
+      {ttl:"Go public to build momentum", sub:"Sunlight is a disinfectant. It's also gasoline.", t:+5,o:+2,s:-2,esc:0,
+        quote:"You announce the breakthrough proudly — handing every hardliner a microphone and a villain to grandstand against. Oops."},
+      {ttl:"Let each side claim total victory", sub:"Sell the same peace to everyone as their personal win.", t:-10,o:-8,s:+12,esc:0,
+        quote:"You quietly let all three capitals tell their people THEY forced the others to back down. The same compromise, gift-wrapped three different ways. This is the actual job."},
+    ],
+    reactions:[
+      {who:"IRAN", line:"calls it a 'great victory for the resistance.' Fine. Whatever works."},
+      {who:"USA", line:"calls it a 'triumph of strength.' Also fine. Whatever works."},
+      {who:"ISRAEL", line:"calls it 'a pause we can break later.' Honest, at least."},
+    ],
+    logicOpen:"The deal held because Oman let everyone lie to their own people about who won. That's not a flaw in diplomacy — that's the entire load-bearing pillar of it. Peace is just three contradictory victory speeches in a trenchcoat.",
+    logicClosed:"A hardliner leaked one clause, called it surrender, and torched weeks of work in a single press conference — because for some leaders a dead deal they can rage about beats a live deal they'd have to share."
+  },
+  {
+    ticker:"FINAL BRINK: simultaneous fleet movements • Ceasefire wobbling • One side must blink • Oil at war-premium $134 • The whole planet is refreshing the news",
+    role:"USA", intrinsic:12,
+    title:"The last move. Everyone is watching you.",
+    brief:"This is it. Fleets are maneuvering, the fragile ceasefire is one tweet from collapse, and the entire global economy is staring at the same patch of water you are. You have the strongest hand and therefore the most to lose. Whatever you do now, the strait will reopen eventually — it always does — the only question is how many people, and how much of the world economy, you spend proving a point first.",
+    choices:[
+      {ttl:"Go all-in: ultimatum, deadline, fleet forward", sub:"Win the staring contest. Risk losing the eyes.", t:+22,o:+18,s:-22,esc:1,
+        quote:"You issue an ultimatum with a clock on it. Ultimatums with clocks have a perfect record of forcing exactly the war they were meant to prevent."},
+      {ttl:"Offer the off-ramp, guarantee transit", sub:"Be the bigger power by acting like one.", t:-18,o:-14,s:+18,esc:0,
+        quote:"You publicly guarantee safe passage for all and hand your rival a dignified exit. It looks like weakness for about a week, and like wisdom for about a century."},
+      {ttl:"Freeze everything, let it cool 24h", sub:"Do nothing, loudly, on purpose.", t:-6,o:-5,s:+8,esc:0,
+        quote:"You order a 24-hour pause and say nothing. In a crisis built on adrenaline, the most radical act left on the table is simply letting people sleep on it."},
+    ],
+    reactions:[
+      {who:"IRAN", line:"waits to see if it can de-escalate without anyone noticing it blinked."},
+      {who:"CHINA", line:"makes clear that a closed strait means a poorer everyone, forever."},
+      {who:"OMAN", line:"leaves the kettle on. The kettle is always on."},
+    ],
+    logicOpen:"The strait reopened — as it was always, always going to. Months of brinkmanship, fleets, mines, summits and 14-point communiqués, and the water ended up exactly where it started: open, busy, and utterly indifferent to the egos that fought over it.",
+    logicClosed:"On the final day, ego beat arithmetic. The strait shut, the global economy seized, and somewhere a leader called it 'standing firm.' It reopened three weeks later anyway. It always does. Nothing was won. Everything was paid for."
+  },
+];
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const clamp = (v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+
+function startGame(){
+  $('title').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  S.day=0;
+  loadDay();
+  window.scrollTo({top:0});
+}
+
+function loadDay(){
+  const d = DAYS[S.day];
+  $('dayNum').textContent = S.day+1;
+  $('tickerText').textContent = d.ticker + "   ◆   " + d.ticker;
+  // reset phases
+  $('phaseLeader').classList.remove('hidden');
+  $('phasePredict').classList.add('hidden');
+  $('phaseResolve').classList.add('hidden');
+  $('stamp').className='stamp';
+  setBlockade(false);
+
+  // situation
+  $('situKicker').textContent = `SITUATION REPORT — DAY ${S.day+1}`;
+  $('situTitle').textContent = d.title;
+  $('situBrief').textContent = d.brief;
+  const L = LEADERS[d.role];
+  $('roleFace').textContent = L.face;
+  $('roleName').textContent = L.name;
+
+  // choices
+  const cwrap = $('choices'); cwrap.innerHTML='';
+  d.choices.forEach((c,i)=>{
+    const el = document.createElement('button');
+    el.className='choice fade';
+    el.style.animationDelay=(i*0.06)+'s';
+    el.innerHTML = `<div class="ttl">${c.ttl}</div><div class="sub">${c.sub}</div>
+      <div class="tags">
+        <span class="tagpill">Tension ${fmtDelta(c.t)}</span>
+        <span class="tagpill">Oil ${fmtDelta(c.o,'$')}</span>
+        <span class="tagpill">Stability ${fmtDelta(c.s)}</span>
+      </div>`;
+    el.onclick = ()=>chooseLeaderAction(i);
+    cwrap.appendChild(el);
+  });
+  syncHUD(false);
+}
+
+function fmtDelta(v,pre=''){return (v>=0?'+':'−')+pre+Math.abs(v);}
+
+function chooseLeaderAction(i){
+  const d = DAYS[S.day];
+  const c = d.choices[i];
+  S.lastChoice = c;
+  // apply
+  S.tension = clamp(S.tension + c.t);
+  S.oil = clamp(S.oil + c.o, 40, 200);
+  S.stability = clamp(S.stability + c.s);
+  S.peakOil = Math.max(S.peakOil, S.oil);
+  if(c.esc){ S.escalations++; S.absurdity += Math.abs(c.t); }
+  syncHUD(true);
+
+  // build reactions
+  const rwrap = $('reactions'); rwrap.innerHTML='';
+  // player's quote first
+  const q = document.createElement('div');
+  q.className='react fade';
+  q.innerHTML = `<div class="face">${LEADERS[d.role].face}</div><div><b>${LEADERS[d.role].name}:</b> ${c.quote}</div>`;
+  rwrap.appendChild(q);
+  d.reactions.forEach((r,k)=>{
+    const el=document.createElement('div');
+    el.className='react fade'; el.style.animationDelay=((k+1)*0.08)+'s';
+    el.innerHTML=`<div class="face">${LEADERS[r.who].face}</div><div><b>${LEADERS[r.who].name.split(' (')[0]}:</b> ${r.line}</div>`;
+    rwrap.appendChild(el);
+  });
+
+  $('phaseLeader').classList.add('hidden');
+  $('phasePredict').classList.remove('hidden');
+  pulseChoke();
+  $('phasePredict').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function resolve(guess){
+  const d = DAYS[S.day];
+  // close probability driven by tension + day intrinsic + small noise
+  const pressure = (S.tension - 50) + d.intrinsic + (Math.random()*24-12);
+  const closed = pressure > 18;          // threshold
+  const outcome = closed ? 'CLOSED' : 'OPEN';
+  const correct = (guess === outcome);
+
+  // scoring
+  let gained = correct ? 100 : 0;
+  if(correct){ S.hits++; }
+  // stability bonus: rewarded for keeping world calm
+  S.score += gained;
+  S.predictions.push({day:S.day+1, guess, outcome, correct});
+
+  // outcome ripple on the world
+  if(closed){ S.oil = clamp(S.oil + 14, 40, 220); S.stability = clamp(S.stability - 6); S.tension = clamp(S.tension + 4);}
+  else { S.oil = clamp(S.oil - 6, 40, 220); S.tension = clamp(S.tension - 4); }
+  S.peakOil = Math.max(S.peakOil, S.oil);
+  syncHUD(true);
+
+  // stamp + map
+  const stamp = $('stamp');
+  stamp.textContent = closed ? 'CLOSED' : 'OPEN';
+  stamp.className = 'stamp show ' + (closed?'closed':'open');
+  setBlockade(closed);
+
+  // render resolution panel
+  $('outcomeBig').innerHTML = closed
+     ? '🔴 STRAIT <span class="bad">CLOSED</span>'
+     : '🟢 STRAIT <span class="ok">OPEN</span>';
+  $('predictResult').innerHTML = correct
+     ? `<span class="ok">✔ YOU CALLED IT  ·  +100 pts</span>`
+     : `<span class="bad">✘ WRONG CALL  ·  +0 pts</span>`;
+  $('outcomeText').textContent = closed
+     ? `Tankers are dead in the water. Insurers have fled. The price at the pump just rewrote itself in red. Oil: $${S.oil}/bbl.`
+     : `Tankers are sailing. The bluff was a bluff. The market exhales and quietly forgets it ever panicked. Oil: $${S.oil}/bbl.`;
+  $('logicText').textContent = closed ? d.logicClosed : d.logicOpen;
+
+  $('nextBtn').textContent = (S.day>=DAYS.length-1) ? 'SEE FINAL DEBRIEF ▶' : 'NEXT DAY ▶';
+
+  $('phasePredict').classList.add('hidden');
+  $('phaseResolve').classList.remove('hidden');
+  $('phaseResolve').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function nextDay(){
+  S.day++;
+  if(S.day >= DAYS.length){ endGame(); return; }
+  loadDay();
+  $('game').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ---------- HUD ----------
+let prev={tension:50,oil:82,stability:60};
+function syncHUD(animate){
+  $('tensVal').textContent = Math.round(S.tension);
+  $('oilVal').textContent = Math.round(S.oil);
+  $('stabVal').textContent = Math.round(S.stability);
+  $('scoreVal').textContent = S.score;
+  $('tensBar').style.width = S.tension+'%';
+  $('stabBar').style.width = S.stability+'%';
+  $('oilBar').style.width = clamp((S.oil-40)/1.6)+'%';
+  const totalGuesses = S.predictions.length || 1;
+  $('hitBar').style.width = (S.hits/Math.max(1,S.predictions.length||1)*100)+'%';
+  if(animate){
+    setArrow('tensArr', S.tension-prev.tension, true);
+    setArrow('oilArr', S.oil-prev.oil, true);
+    setArrow('stabArr', S.stability-prev.stability, false);
+  }
+  prev={tension:S.tension,oil:S.oil,stability:S.stability};
+}
+function setArrow(id,delta,higherIsBad){
+  const el=$(id);
+  if(Math.abs(delta)<0.5){el.textContent='';return;}
+  const up = delta>0;
+  el.textContent = up?'▲':'▼';
+  const bad = higherIsBad ? up : !up;
+  el.className = 'arrow ' + (bad?'up':'down');
+}
+
+// ---------- map fx ----------
+function setBlockade(on){
+  $('blockade').style.transition='opacity .4s';
+  $('blockade').style.opacity = on?1:0;
+}
+function pulseChoke(){
+  const p=$('pulse'); let r=30,o=0.6;
+  const t=setInterval(()=>{ r+=2;o-=0.04; p.setAttribute('r',r); p.setAttribute('opacity',Math.max(0,o));
+    if(o<=0){r=30;o=0.6;} },40);
+  setTimeout(()=>clearInterval(t),1600);
+}
+
+// ---------- animated tankers + radar ----------
+const lane = ()=>document.getElementById('lane');
+function spawnTankers(){
+  const g=$('tankers');
+  for(let i=0;i<7;i++){
+    const t=document.createElementNS('http://www.w3.org/2000/svg','g');
+    t.innerHTML='<rect x="-9" y="-3.5" width="18" height="7" rx="2.5" fill="#1c8fb0"/>'+
+                '<rect x="2" y="-6" width="5" height="5" fill="#2bb0d4"/>';
+    t.dataset.p = (i/7);
+    g.appendChild(t);
+  }
+}
+function animate(){
+  const path = lane(); if(!path){requestAnimationFrame(animate);return;}
+  const len = path.getTotalLength();
+  const tankers = $('tankers').children;
+  const blocked = parseFloat($('blockade').style.opacity||0) > 0.5;
+  for(const t of tankers){
+    let p = parseFloat(t.dataset.p);
+    // if blocked, ships pile up before the chokepoint (~0.5 of the lane)
+    let speed = 0.0016;
+    if(blocked && p>0.40 && p<0.52){ speed = 0; }      // jam at the gate
+    else if(blocked && p>=0.52){ speed = 0.0016; }
+    p += speed;
+    if(p>1) p=0;
+    t.dataset.p=p;
+    const pt = path.getPointAtLength(p*len);
+    const pt2 = path.getPointAtLength(Math.min(len,(p+0.002)*len));
+    const ang = Math.atan2(pt2.y-pt.y, pt2.x-pt.x)*180/Math.PI;
+    t.setAttribute('transform',`translate(${pt.x},${pt.y}) rotate(${ang})`);
+    t.style.opacity = (blocked && p>0.40 && p<0.52) ? 0.5 : 1;
+  }
+  // radar sweep
+  radarAngle=(radarAngle+1.4)%360;
+  $('sweep').setAttribute('transform',`rotate(${radarAngle})`);
+  requestAnimationFrame(animate);
+}
+let radarAngle=0;
+
+// ---------- end ----------
+function endGame(){
+  $('game').classList.add('hidden');
+  $('end').classList.remove('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+  const acc = Math.round(S.hits / DAYS.length * 100);
+  $('endAcc').textContent = acc+'%';
+  $('endStab').textContent = Math.round(S.stability);
+  $('endOil').textContent = '$'+Math.round(S.peakOil);
+  $('endAbsurd').textContent = Math.round(S.absurdity);
+
+  // rank from a blend of accuracy + stability
+  const blend = acc*0.5 + S.stability*0.5;
+  let rank, flavor;
+  if(S.stability<25 || S.peakOil>160){
+    rank="🔥 WARMONGER-IN-CHIEF";
+    flavor="You read the chaos beautifully and added to it enthusiastically. The strait reopened anyway — it always does — but not before you set the global economy on fire to win an argument nobody remembers starting.";
+  } else if(blend>=78){
+    rank="🕊️ THE OMANI MASTER";
+    flavor="You forecast the bluffs, defused the egos, and kept the sea open and the world calm. You will receive no parade, no footage, and no credit — which is the surest sign you actually did the job right.";
+  } else if(blend>=58){
+    rank="🎖️ SEASONED STATESMAN";
+    flavor="Solid hands on the wheel. A few wars dodged, a few headlines misjudged. You learned the game's one rule: the threat is the product, and almost no one ever pulls the trigger.";
+  } else if(acc>=60){
+    rank="🃏 THE CYNICAL ANALYST";
+    flavor="You guessed the outcomes well because you grasped the dirty secret early: it's all theatre. Shame about the stability — predicting the crash isn't the same as preventing it.";
+  } else {
+    rank="🤡 BLINDSIDED BACKBENCHER";
+    flavor="The strait opened when you swore it would close and shut the day you relaxed. Welcome to geopolitics: a casino where the house is run by ego and the odds are written in oil.";
+  }
+  $('rankTitle').textContent = rank;
+  $('rankFlavor').textContent = flavor;
+
+  $('endPunch').textContent =
+    `Over 10 days you guessed right ${S.hits}/${DAYS.length} times, triggered ${S.escalations} escalation(s), and watched oil peak at $${Math.round(S.peakOil)}. `+
+    `Here is the thing the news never says out loud: the Strait of Hormuz has been threatened with closure for over forty years and has effectively never stayed shut — because closing it would ruin the very countries doing the threatening. `+
+    `It is mutually assured economic destruction performed as live theatre. The leaders shout, the markets flinch, the traders profit, and the water stays open. The tragedy isn't that they're evil. It's that they all know how it ends — and they do the whole expensive, terrifying dance anyway.`;
+  window._share = `THE HORMUZ GAMBIT — my debrief\nRank: ${rank}\nForecast accuracy: ${acc}%\nFinal world stability: ${Math.round(S.stability)}/100\nPeak oil: $${Math.round(S.peakOil)}\nAbsurdity index: ${Math.round(S.absurdity)}\nPlay it: the strait always reopens.`;
+}
+
+function shareResult(){
+  const txt = window._share || 'THE HORMUZ GAMBIT';
+  if(navigator.clipboard){ navigator.clipboard.writeText(txt).then(()=>{
+    const b=event.target; const o=b.textContent; b.textContent='✔ COPIED!'; setTimeout(()=>b.textContent=o,1600);
+  });}
+}
+
+// boot
+spawnTankers();
+animate();
+</script>
+</body>
+</html>
